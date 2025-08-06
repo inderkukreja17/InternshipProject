@@ -1,8 +1,11 @@
-import { Download, Eye, Share, File, FileImage, FileText, FileSpreadsheet } from "lucide-react";
+import { useState } from "react";
+import { Download, Eye, Share } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import FilePreviewModal from "@/components/file-preview-modal";
+import { AdvancedFileIcon, getFileTypeColor } from "./advanced-file-icons";
 import { type S3File } from "@shared/schema";
 import { downloadFile } from "@/services/s3";
 
@@ -14,6 +17,7 @@ interface FileTableRowProps {
 
 export default function FileTableRow({ file, isSelected, onSelect }: FileTableRowProps) {
   const { toast } = useToast();
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return '0 B';
@@ -33,39 +37,7 @@ export default function FileTableRow({ file, isSelected, onSelect }: FileTableRo
     }).format(new Date(date));
   };
 
-  const getFileIcon = (fileName: string, contentType?: string) => {
-    const extension = fileName.split('.').pop()?.toLowerCase() || '';
-    const type = contentType || '';
 
-    if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension) || type.startsWith('image/')) {
-      return <FileImage className="w-4 h-4 text-green-500" />;
-    }
-    if (['pdf'].includes(extension) || type.includes('pdf')) {
-      return <File className="w-4 h-4 text-red-500" />;
-    }
-    if (['csv', 'xlsx', 'xls'].includes(extension) || type.includes('spreadsheet')) {
-      return <FileSpreadsheet className="w-4 h-4 text-blue-500" />;
-    }
-    if (['txt', 'doc', 'docx'].includes(extension) || type.includes('text')) {
-      return <FileText className="w-4 h-4 text-yellow-600" />;
-    }
-    return <File className="w-4 h-4 text-slate-500" />;
-  };
-
-  const getFileTypeColor = (fileName: string): string => {
-    const extension = fileName.split('.').pop()?.toUpperCase() || '';
-    const colorMap: Record<string, string> = {
-      'PDF': 'bg-red-100 text-red-800',
-      'JPG': 'bg-green-100 text-green-800',
-      'JPEG': 'bg-green-100 text-green-800',
-      'PNG': 'bg-green-100 text-green-800',
-      'CSV': 'bg-blue-100 text-blue-800',
-      'TXT': 'bg-yellow-100 text-yellow-800',
-      'DOCX': 'bg-purple-100 text-purple-800',
-      'XLSX': 'bg-blue-100 text-blue-800',
-    };
-    return colorMap[extension] || 'bg-slate-100 text-slate-800';
-  };
 
   const handleDownload = async () => {
     try {
@@ -86,10 +58,7 @@ export default function FileTableRow({ file, isSelected, onSelect }: FileTableRo
   };
 
   const handlePreview = () => {
-    toast({
-      title: "Preview",
-      description: "File preview functionality coming soon",
-    });
+    setIsPreviewOpen(true);
   };
 
   const handleShare = () => {
@@ -101,7 +70,8 @@ export default function FileTableRow({ file, isSelected, onSelect }: FileTableRo
   };
 
   return (
-    <tr className="hover:bg-slate-50 transition-colors">
+    <>
+      <tr className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
       <td className="px-6 py-4">
         <Checkbox
           checked={isSelected}
@@ -111,28 +81,28 @@ export default function FileTableRow({ file, isSelected, onSelect }: FileTableRo
       <td className="px-6 py-4">
         <div className="flex items-center space-x-3">
           <div className="flex-shrink-0">
-            {getFileIcon(file.name, file.contentType)}
+            <AdvancedFileIcon fileName={file.name} contentType={file.contentType} size={16} />
           </div>
           <div>
-            <div className="text-sm font-medium text-slate-900">{file.name}</div>
+            <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{file.name}</div>
             {file.prefix && (
-              <div className="text-xs text-slate-500">{file.prefix}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{file.prefix}</div>
             )}
           </div>
         </div>
       </td>
-      <td className="px-6 py-4 text-sm text-slate-900">
+      <td className="px-6 py-4 text-sm text-slate-900 dark:text-slate-100">
         {formatFileSize(file.size)}
       </td>
       <td className="px-6 py-4">
         <Badge
           variant="secondary"
-          className={`text-xs font-medium ${getFileTypeColor(file.name)}`}
+          className={`text-xs font-medium ${getFileTypeColor(file.name, file.contentType)}`}
         >
           {file.name.split('.').pop()?.toUpperCase() || 'FILE'}
         </Badge>
       </td>
-      <td className="px-6 py-4 text-sm text-slate-900">
+      <td className="px-6 py-4 text-sm text-slate-900 dark:text-slate-100">
         {formatDate(file.lastModified)}
       </td>
       <td className="px-6 py-4">
@@ -164,5 +134,12 @@ export default function FileTableRow({ file, isSelected, onSelect }: FileTableRo
         </div>
       </td>
     </tr>
+    
+    <FilePreviewModal
+      file={file}
+      isOpen={isPreviewOpen}
+      onClose={() => setIsPreviewOpen(false)}
+    />
+  </>
   );
 }

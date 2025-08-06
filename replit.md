@@ -8,6 +8,16 @@ This is a full-stack web application that provides a comprehensive interface for
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Enhancements (January 6, 2025)
+
+### UI/UX Improvements
+- **Dark Theme System**: Complete dark/light mode toggle with system preference detection
+- **Advanced File Icons**: 15+ file type categories with color-coded icons
+- **Keyboard Shortcuts**: Full hotkey support (Ctrl+K, Ctrl+D, Ctrl+A, ?, Esc)
+- **File Preview Modal**: Professional preview system with metadata display
+- **Enhanced Color Theming**: Consistent dark mode support across all components
+- **Status Indicators**: Professional status badges and progress components
+
 ## System Architecture
 
 ### Frontend Architecture
