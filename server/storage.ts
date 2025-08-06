@@ -1,11 +1,13 @@
-import { S3Client, ListObjectsV2Command, GetObjectCommand, GetObjectTaggingCommand } from "@aws-sdk/client-s3";
+import { S3Client, ListObjectsV2Command, GetObjectCommand, GetObjectTaggingCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { createReadStream } from "fs";
 import { type S3File, type SearchFilters, type SearchResults } from "@shared/schema";
 
 export interface IS3Storage {
   searchFiles(filters: SearchFilters): Promise<SearchResults>;
   downloadFile(bucketName: string, key: string): Promise<string>;
   generateBulkDownloadUrls(bucketName: string, keys: string[]): Promise<{ key: string; url: string }[]>;
+  uploadFile(bucketName: string, filePath: string, originalName: string, prefix?: string): Promise<{ key: string; url: string }>;
 }
 
 export class S3Storage implements IS3Storage {
@@ -132,6 +134,36 @@ export class S3Storage implements IS3Storage {
         }
       })
     );
+  }
+
+  async uploadFile(bucketName: string, filePath: string, originalName: string, prefix?: string): Promise<{ key: string; url: string }> {
+    const key = prefix ? `${prefix}/${originalName}` : originalName;
+    
+    try {
+      const fileStream = createReadStream(filePath);
+      
+      const command = new PutObjectCommand({
+        Bucket: bucketName,
+        Key: key,
+        Body: fileStream,
+        ContentType: this.getContentType(originalName),
+      });
+
+      await this.s3Client.send(command);
+      
+      // Generate a presigned URL for immediate access
+      const getCommand = new GetObjectCommand({
+        Bucket: bucketName,
+        Key: key,
+      });
+      
+      const url = await getSignedUrl(this.s3Client, getCommand, { expiresIn: 3600 });
+      
+      return { key, url };
+    } catch (error) {
+      console.error("S3 upload error:", error);
+      throw new Error(`Failed to upload file to S3: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 
   private applyFilters(files: S3File[], filters: SearchFilters): S3File[] {

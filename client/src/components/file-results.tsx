@@ -99,7 +99,7 @@ export default function FileResults({ results, isLoading, error }: FileResultsPr
         <CardContent className="p-6">
           <div className="flex items-center justify-center py-12">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-            <span className="ml-3 text-slate-600">Searching files...</span>
+            <span className="ml-3 text-slate-600 dark:text-slate-400">Searching files...</span>
           </div>
         </CardContent>
       </Card>
@@ -109,13 +109,13 @@ export default function FileResults({ results, isLoading, error }: FileResultsPr
   // Error state
   if (error) {
     return (
-      <Card className="bg-red-50 border-red-200">
+      <Card className="bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800">
         <CardContent className="p-6">
           <div className="flex items-center space-x-3">
             <AlertTriangle className="h-5 w-5 text-red-500 flex-shrink-0" />
             <div>
-              <h3 className="text-sm font-medium text-red-800">Error occurred while searching files</h3>
-              <p className="text-sm text-red-700 mt-1">{error}</p>
+              <h3 className="text-sm font-medium text-red-800 dark:text-red-200">Error occurred while searching files</h3>
+              <p className="text-sm text-red-700 dark:text-red-300 mt-1">{error}</p>
             </div>
           </div>
         </CardContent>
@@ -128,11 +128,11 @@ export default function FileResults({ results, isLoading, error }: FileResultsPr
     return (
       <Card>
         <CardContent className="text-center py-12">
-          <div className="text-slate-400 mb-4">
+          <div className="text-slate-400 dark:text-slate-500 mb-4">
             <Search className="h-12 w-12 mx-auto" />
           </div>
-          <h3 className="text-lg font-medium text-slate-900 mb-2">No files found</h3>
-          <p className="text-slate-600 mb-4">
+          <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-2">No files found</h3>
+          <p className="text-slate-600 dark:text-slate-400 mb-4">
             Try adjusting your search criteria or check if the bucket name is correct.
           </p>
           <Button variant="ghost" onClick={handleClearFilters}>
@@ -148,11 +148,11 @@ export default function FileResults({ results, isLoading, error }: FileResultsPr
     return (
       <Card>
         <CardContent className="text-center py-12">
-          <div className="text-slate-400 mb-4">
+          <div className="text-slate-400 dark:text-slate-500 mb-4">
             <Search className="h-12 w-12 mx-auto" />
           </div>
-          <h3 className="text-lg font-medium text-slate-900 mb-2">Ready to search</h3>
-          <p className="text-slate-600">
+          <h3 className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-2">Ready to search</h3>
+          <p className="text-slate-600 dark:text-slate-400">
             Enter your search criteria above to find files in your S3 bucket.
           </p>
         </CardContent>
@@ -163,10 +163,10 @@ export default function FileResults({ results, isLoading, error }: FileResultsPr
   return (
     <Card>
       {/* Results Header */}
-      <div className="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+      <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
         <div>
-          <h3 className="text-lg font-semibold text-slate-900">Search Results</h3>
-          <p className="text-sm text-slate-600 mt-1">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Search Results</h3>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             {totalFiles} files found in {results.searchTime}ms
           </p>
         </div>
@@ -190,7 +190,7 @@ export default function FileResults({ results, isLoading, error }: FileResultsPr
             )}
           </Button>
           
-          <div className="flex border border-slate-300 rounded-lg overflow-hidden">
+          <div className="flex border border-slate-300 dark:border-slate-600 rounded-lg overflow-hidden">
             <Button variant="ghost" size="sm" className="px-3 py-2 bg-primary/10 text-primary">
               <Table className="w-4 h-4" />
             </Button>
@@ -204,7 +204,7 @@ export default function FileResults({ results, isLoading, error }: FileResultsPr
       {/* Results Table */}
       <div className="overflow-x-auto">
         <table className="w-full">
-          <thead className="bg-slate-50 border-b border-slate-200">
+          <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
             <tr>
               <th className="px-6 py-3 text-left">
                 <Checkbox
@@ -212,24 +212,24 @@ export default function FileResults({ results, isLoading, error }: FileResultsPr
                   onCheckedChange={handleSelectAll}
                 />
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 File Name
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Size
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Type
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Last Modified
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Actions
               </th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-slate-200">
+          <tbody className="bg-white dark:bg-slate-900 divide-y divide-slate-200 dark:divide-slate-700">
             {currentFiles.map((file) => (
               <FileTableRow
                 key={file.key}
@@ -244,8 +244,8 @@ export default function FileResults({ results, isLoading, error }: FileResultsPr
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between">
-          <div className="text-sm text-slate-600">
+        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-between">
+          <div className="text-sm text-slate-600 dark:text-slate-400">
             Showing {startIndex + 1} to {endIndex} of {totalFiles} results
           </div>
           <div className="flex items-center space-x-2">
@@ -275,7 +275,7 @@ export default function FileResults({ results, isLoading, error }: FileResultsPr
               );
             })}
             
-            {currentPage < totalPages - 2 && <span className="px-2 text-slate-500">...</span>}
+            {currentPage < totalPages - 2 && <span className="px-2 text-slate-500 dark:text-slate-400">...</span>}
             
             {currentPage < totalPages - 2 && (
               <Button

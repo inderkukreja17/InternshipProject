@@ -3,6 +3,7 @@ import { Cloud, User } from "lucide-react";
 import SearchForm from "@/components/search-form";
 import FileResults from "@/components/file-results";
 import ThemeToggle from "@/components/theme-toggle";
+import FileUploadSection from "@/components/file-upload-section";
 import { useKeyboardShortcuts } from "../components/keyboard-shortcuts";
 import { useTheme } from "../hooks/use-theme";
 import { type SearchFilters, type SearchResults } from "@shared/schema";
@@ -74,12 +75,14 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <SearchForm 
           onSearch={handleSearchResults}
           onLoading={handleLoading}
           onError={handleError}
         />
+
+        <FileUploadSection />
         
         <FileResults 
           results={searchResults}

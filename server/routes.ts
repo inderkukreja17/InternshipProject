@@ -1,8 +1,12 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import multer from "multer";
 import { s3Storage } from "./storage";
 import { searchFiltersSchema, downloadRequestSchema, bulkDownloadRequestSchema } from "@shared/schema";
 import { z } from "zod";
+
+// Configure multer for file uploads
+const upload = multer({ dest: 'uploads/' });
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Search files endpoint
@@ -68,6 +72,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       res.status(500).json({ 
         message: error instanceof Error ? error.message : "Failed to generate bulk download URLs" 
+      });
+    }
+  });
+
+  // File upload endpoint
+  app.post("/api/upload", upload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file provided" });
+      }
+
+      const { bucketName, prefix } = req.body;
+      
+      if (!bucketName) {
+        return res.status(400).json({ message: "Bucket name is required" });
+      }
+
+      const result = await s3Storage.uploadFile(
+        bucketName,
+        req.file.path,
+        req.file.originalname,
+        prefix || ''
+      );
+
+      res.json({ 
+        message: "File uploaded successfully",
+        key: result.key,
+        url: result.url 
+      });
+    } catch (error) {
+      console.error("Upload error:", error);
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to upload file" 
       });
     }
   });
