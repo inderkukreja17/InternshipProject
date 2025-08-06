@@ -1,0 +1,111 @@
+Prompt for Cursor AI:
+Build a modular full-stack web application from scratch that allows users to search and fetch files from an AWS S3 bucket using a form-based UI with all necessary filters and constraints.
+
+📌 Requirements:
+✅ Functionality:
+Connect to an AWS S3 bucket (use AWS SDK).
+
+On the frontend, create a form-based UI with the following search filters:
+
+Bucket Name (optional or prefilled if hardcoded)
+
+File Name (search by full/partial match)
+
+File Type (e.g., .jpg, .png, .csv, .pdf, .txt)
+
+File Size Range (min & max in MB)
+
+Last Modified Date Range (from - to)
+
+Folder/Prefix filter (optional - simulate folder structure)
+
+Tags (if tagging is enabled in S3)
+
+Show the filtered results below the form in a tabular layout:
+
+File Name
+
+Size (in MB)
+
+Last Modified Date
+
+Download Button (to fetch file directly)
+
+Make the frontend responsive and accessible.
+
+⚙️ Architecture:
+Frontend: React + TailwindCSS + Axios + React Hook Form
+
+Backend: Node.js (Express.js)
+
+Cloud SDK: AWS SDK v3 for S3 access
+
+Security:
+
+Use .env for credentials (never expose AWS credentials on frontend).
+
+Add CORS handling and basic auth/jwt (optional but preferred).
+
+Deployment ready:
+
+Separate config files for dev and prod
+
+Use dotenv for all environment variables
+
+Modular structure: Organize code into components, services, routes, and utils.
+
+📁 Folder Structure:
+plaintext
+Copy
+Edit
+/client
+  /src
+    /components
+    /pages
+    /services
+    /utils
+    App.jsx
+    main.jsx
+/server
+  /controllers
+  /routes
+  /services
+  /utils
+  server.js
+.env
+README.md
+📥 Extra Instructions:
+Add loader/spinner while fetching results.
+
+Show proper error handling (e.g., file not found, permission denied).
+
+Optionally allow downloading multiple files as a zip.
+
+Ensure it works with private S3 buckets using programmatic access.
+
+Add search debounce to avoid frequent API hits.
+
+✅ Output:
+Provide the complete project with:
+
+package.json (for both frontend and backend)
+
+Working frontend with filters and result display
+
+Backend routes to fetch filtered data from AWS S3
+
+API documentation or Swagger (if possible)
+
+Sample .env file with placeholder AWS credentials
+
+This prompt ensures:
+
+All necessary search filters relevant to S3 file querying are included.
+
+The code is clean, modular, scalable, and suitable for production.
+
+Security practices are followed (e.g., not exposing AWS keys).
+
+Both UI/UX and backend logic are covered.
+
+Would you like me to generate this project skeleton or code as well?
