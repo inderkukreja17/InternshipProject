@@ -1,0 +1,82 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { s3Storage } from "./storage";
+import { searchFiltersSchema, downloadRequestSchema, bulkDownloadRequestSchema } from "@shared/schema";
+import { z } from "zod";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Search files endpoint
+  app.post("/api/search", async (req, res) => {
+    try {
+      const filters = searchFiltersSchema.parse(req.body);
+      const results = await s3Storage.searchFiles(filters);
+      res.json(results);
+    } catch (error) {
+      console.error("Search error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid search parameters",
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to search files" 
+      });
+    }
+  });
+
+  // Download single file endpoint
+  app.post("/api/download", async (req, res) => {
+    try {
+      const { bucketName, key } = downloadRequestSchema.parse(req.body);
+      const downloadUrl = await s3Storage.downloadFile(bucketName, key);
+      res.json({ downloadUrl });
+    } catch (error) {
+      console.error("Download error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid download parameters",
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to generate download URL" 
+      });
+    }
+  });
+
+  // Bulk download endpoint
+  app.post("/api/download/bulk", async (req, res) => {
+    try {
+      const { bucketName, keys } = bulkDownloadRequestSchema.parse(req.body);
+      
+      if (keys.length > 50) {
+        return res.status(400).json({ 
+          message: "Too many files selected. Maximum 50 files allowed for bulk download." 
+        });
+      }
+
+      const downloadUrls = await s3Storage.generateBulkDownloadUrls(bucketName, keys);
+      res.json({ downloads: downloadUrls });
+    } catch (error) {
+      console.error("Bulk download error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid bulk download parameters",
+          errors: error.errors 
+        });
+      }
+      res.status(500).json({ 
+        message: error instanceof Error ? error.message : "Failed to generate bulk download URLs" 
+      });
+    }
+  });
+
+  // Health check endpoint
+  app.get("/api/health", (req, res) => {
+    res.json({ status: "ok", timestamp: new Date().toISOString() });
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}
