@@ -1,6 +1,6 @@
 import { S3Client, ListObjectsV2Command, GetObjectCommand, GetObjectTaggingCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { createReadStream } from "fs";
+import { createReadStream, promises as fs } from "fs";
 import { type S3File, type SearchFilters, type SearchResults } from "@shared/schema";
 
 export interface IS3Storage {
@@ -144,8 +144,6 @@ export class S3Storage implements IS3Storage {
     console.log(`S3 Upload: ${originalName} -> ${bucketName}/${key}`);
     
     try {
-      const fs = require('fs').promises;
-      
       // Check if file exists and get its stats
       const fileStats = await fs.stat(filePath);
       console.log(`File size: ${fileStats.size} bytes`);

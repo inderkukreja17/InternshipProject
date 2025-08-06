@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { promises as fs } from "fs";
 import multer from "multer";
 import { s3Storage } from "./storage";
 import { searchFiltersSchema, downloadRequestSchema, bulkDownloadRequestSchema } from "@shared/schema";
@@ -106,7 +107,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Upload successful:", result.key);
 
       // Clean up temporary file
-      const fs = require('fs').promises;
       try {
         await fs.unlink(req.file.path);
       } catch (cleanupError) {
@@ -123,7 +123,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Clean up temporary file on error
       if (req.file?.path) {
-        const fs = require('fs').promises;
         try {
           await fs.unlink(req.file.path);
         } catch (cleanupError) {
