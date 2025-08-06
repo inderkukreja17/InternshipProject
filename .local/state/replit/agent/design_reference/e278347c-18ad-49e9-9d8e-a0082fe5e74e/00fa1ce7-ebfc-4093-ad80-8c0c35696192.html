@@ -1,0 +1,587 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS S3 File Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sans': ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-slate-50 font-sans">
+    <!-- @COMPONENT: Header -->
+    <header class="bg-white shadow-sm border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-cloud text-white text-sm"></i>
+                    </div>
+                    <h1 class="text-xl font-semibold text-slate-900">AWS S3 File Manager</h1>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span class="text-sm text-slate-600" data-bind="user.name">John Doe</span>
+                    <div class="w-8 h-8 bg-slate-300 rounded-full"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- @COMPONENT: SearchForm -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-lg font-semibold text-slate-900">Search Files</h2>
+                <button 
+                    class="text-slate-500 hover:text-slate-700 transition-colors"
+                    data-event="click:resetForm"
+                    data-implementation="Reset all form fields to default values">
+                    <i class="fas fa-undo text-sm"></i>
+                    <span class="ml-1 text-sm">Reset</span>
+                </button>
+            </div>
+
+            <form data-event="submit:handleSearch" data-implementation="Implement debounced search with validation">
+                <!-- @STATE: searchLoading:boolean = false -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Bucket Name -->
+                    <div class="space-y-2">
+                        <label for="bucketName" class="block text-sm font-medium text-slate-700">
+                            Bucket Name
+                        </label>
+                        <input 
+                            type="text" 
+                            id="bucketName"
+                            data-bind="form.bucketName"
+                            placeholder="my-s3-bucket"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                            data-mock="true">
+                    </div>
+
+                    <!-- File Name -->
+                    <div class="space-y-2">
+                        <label for="fileName" class="block text-sm font-medium text-slate-700">
+                            File Name
+                        </label>
+                        <input 
+                            type="text" 
+                            id="fileName"
+                            data-bind="form.fileName"
+                            placeholder="document.pdf or *.pdf"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                            data-mock="true">
+                    </div>
+
+                    <!-- File Type -->
+                    <div class="space-y-2">
+                        <label for="fileType" class="block text-sm font-medium text-slate-700">
+                            File Type
+                        </label>
+                        <select 
+                            id="fileType"
+                            data-bind="form.fileType"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                            data-mock="true">
+                            <option value="">All Types</option>
+                            <option value=".jpg">JPG Images</option>
+                            <option value=".png">PNG Images</option>
+                            <option value=".pdf">PDF Documents</option>
+                            <option value=".csv">CSV Files</option>
+                            <option value=".txt">Text Files</option>
+                            <option value=".docx">Word Documents</option>
+                        </select>
+                    </div>
+
+                    <!-- File Size Range -->
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-slate-700">
+                            File Size Range (MB)
+                        </label>
+                        <div class="flex space-x-2">
+                            <input 
+                                type="number" 
+                                data-bind="form.minSize"
+                                placeholder="Min"
+                                min="0"
+                                step="0.1"
+                                class="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                                data-mock="true">
+                            <span class="flex items-center text-slate-500">to</span>
+                            <input 
+                                type="number" 
+                                data-bind="form.maxSize"
+                                placeholder="Max"
+                                min="0"
+                                step="0.1"
+                                class="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                                data-mock="true">
+                        </div>
+                    </div>
+
+                    <!-- Date Range -->
+                    <div class="space-y-2">
+                        <label class="block text-sm font-medium text-slate-700">
+                            Last Modified Date Range
+                        </label>
+                        <div class="space-y-2">
+                            <input 
+                                type="date" 
+                                data-bind="form.dateFrom"
+                                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                                data-mock="true">
+                            <input 
+                                type="date" 
+                                data-bind="form.dateTo"
+                                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                                data-mock="true">
+                        </div>
+                    </div>
+
+                    <!-- Folder/Prefix -->
+                    <div class="space-y-2">
+                        <label for="prefix" class="block text-sm font-medium text-slate-700">
+                            Folder/Prefix
+                        </label>
+                        <input 
+                            type="text" 
+                            id="prefix"
+                            data-bind="form.prefix"
+                            placeholder="uploads/ or documents/"
+                            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                            data-mock="true">
+                    </div>
+                </div>
+
+                <!-- Tags Section -->
+                <div class="mt-6 space-y-2">
+                    <label for="tags" class="block text-sm font-medium text-slate-700">
+                        Tags (comma separated)
+                    </label>
+                    <input 
+                        type="text" 
+                        id="tags"
+                        data-bind="form.tags"
+                        placeholder="project, important, archive"
+                        class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
+                        data-mock="true">
+                </div>
+
+                <!-- Search Button -->
+                <div class="mt-6 flex justify-between items-center">
+                    <div class="text-sm text-slate-600">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Leave fields empty to search all files
+                    </div>
+                    <button 
+                        type="submit"
+                        data-event="click:handleSearch"
+                        data-implementation="Should validate form and trigger search with debouncing"
+                        class="px-6 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg font-medium transition-colors flex items-center space-x-2">
+                        <i class="fas fa-search"></i>
+                        <span>Search Files</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+        <!-- @END_COMPONENT: SearchForm -->
+
+        <!-- @COMPONENT: SearchResults -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+            <!-- Results Header -->
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <div>
+                    <h3 class="text-lg font-semibold text-slate-900">Search Results</h3>
+                    <p class="text-sm text-slate-600 mt-1" data-bind="results.total">
+                        <span data-mock="true">247</span> files found in <span data-bind="searchTime" data-mock="true">0.8s</span>
+                    </p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <!-- Bulk Download Button -->
+                    <button 
+                        class="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors flex items-center space-x-2"
+                        data-event="click:downloadSelected"
+                        data-implementation="Should download selected files as ZIP">
+                        <i class="fas fa-download"></i>
+                        <span>Download Selected</span>
+                    </button>
+                    
+                    <!-- View Toggle -->
+                    <div class="flex border border-slate-300 rounded-lg overflow-hidden">
+                        <button class="px-3 py-2 bg-primary-50 text-primary-600 border-r border-slate-300">
+                            <i class="fas fa-table"></i>
+                        </button>
+                        <button class="px-3 py-2 text-slate-600 hover:bg-slate-50">
+                            <i class="fas fa-th-large"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <!-- @STATE: loading:boolean = false -->
+            <div class="hidden" data-bind="loading" data-implementation="Show when loading is true">
+                <div class="flex items-center justify-center py-12">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                    <span class="ml-3 text-slate-600">Searching files...</span>
+                </div>
+            </div>
+
+            <!-- Results Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-slate-50 border-b border-slate-200">
+                        <tr>
+                            <th class="px-6 py-3 text-left">
+                                <input type="checkbox" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                File Name
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                Size
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                Type
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                Last Modified
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                Actions
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-slate-200">
+                        <!-- @MAP: files.map(file => ( -->
+                        <tr class="hover:bg-slate-50 transition-colors" data-mock="true">
+                            <td class="px-6 py-4">
+                                <input type="checkbox" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-file-pdf text-red-500"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-slate-900" data-bind="file.name">
+                                            project-proposal.pdf
+                                        </div>
+                                        <div class="text-xs text-slate-500" data-bind="file.path">
+                                            /documents/projects/
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-slate-900" data-bind="file.size">2.4 MB</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 text-xs font-medium bg-red-100 text-red-800 rounded-full">
+                                    PDF
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-slate-900" data-bind="file.lastModified">
+                                Dec 15, 2023
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center space-x-2">
+                                    <button 
+                                        class="p-2 text-slate-400 hover:text-primary-600 transition-colors"
+                                        data-event="click:downloadFile"
+                                        data-implementation="Should trigger file download">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                    <button 
+                                        class="p-2 text-slate-400 hover:text-slate-600 transition-colors"
+                                        data-event="click:previewFile"
+                                        data-implementation="Should open file preview modal">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button 
+                                        class="p-2 text-slate-400 hover:text-slate-600 transition-colors"
+                                        data-event="click:shareFile"
+                                        data-implementation="Should generate shareable link">
+                                        <i class="fas fa-share"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr class="hover:bg-slate-50 transition-colors" data-mock="true">
+                            <td class="px-6 py-4">
+                                <input type="checkbox" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-file-image text-green-500"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-slate-900" data-bind="file.name">
+                                            banner-design.jpg
+                                        </div>
+                                        <div class="text-xs text-slate-500" data-bind="file.path">
+                                            /images/marketing/
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-slate-900" data-bind="file.size">856 KB</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">
+                                    JPG
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-slate-900" data-bind="file.lastModified">
+                                Dec 14, 2023
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center space-x-2">
+                                    <button 
+                                        class="p-2 text-slate-400 hover:text-primary-600 transition-colors"
+                                        data-event="click:downloadFile"
+                                        data-implementation="Should trigger file download">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                    <button 
+                                        class="p-2 text-slate-400 hover:text-slate-600 transition-colors"
+                                        data-event="click:previewFile"
+                                        data-implementation="Should open file preview modal">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button 
+                                        class="p-2 text-slate-400 hover:text-slate-600 transition-colors"
+                                        data-event="click:shareFile"
+                                        data-implementation="Should generate shareable link">
+                                        <i class="fas fa-share"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr class="hover:bg-slate-50 transition-colors" data-mock="true">
+                            <td class="px-6 py-4">
+                                <input type="checkbox" class="rounded border-slate-300 text-primary-600 focus:ring-primary-500">
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center space-x-3">
+                                    <div class="flex-shrink-0">
+                                        <i class="fas fa-file-csv text-blue-500"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-sm font-medium text-slate-900" data-bind="file.name">
+                                            sales-data-2023.csv
+                                        </div>
+                                        <div class="text-xs text-slate-500" data-bind="file.path">
+                                            /data/reports/
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-slate-900" data-bind="file.size">12.3 MB</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
+                                    CSV
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-slate-900" data-bind="file.lastModified">
+                                Dec 13, 2023
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex items-center space-x-2">
+                                    <button 
+                                        class="p-2 text-slate-400 hover:text-primary-600 transition-colors"
+                                        data-event="click:downloadFile"
+                                        data-implementation="Should trigger file download">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                    <button 
+                                        class="p-2 text-slate-400 hover:text-slate-600 transition-colors"
+                                        data-event="click:previewFile"
+                                        data-implementation="Should open file preview modal">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button 
+                                        class="p-2 text-slate-400 hover:text-slate-600 transition-colors"
+                                        data-event="click:shareFile"
+                                        data-implementation="Should generate shareable link">
+                                        <i class="fas fa-share"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- @END_MAP )) -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="px-6 py-4 border-t border-slate-200 flex items-center justify-between">
+                <div class="text-sm text-slate-600">
+                    Showing <span data-bind="pagination.start" data-mock="true">1</span> to 
+                    <span data-bind="pagination.end" data-mock="true">25</span> of 
+                    <span data-bind="pagination.total" data-mock="true">247</span> results
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button 
+                        class="px-3 py-2 text-slate-500 hover:text-slate-700 disabled:opacity-50"
+                        data-event="click:previousPage"
+                        data-implementation="Should load previous page of results">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="px-3 py-2 bg-primary-600 text-white rounded">1</button>
+                    <button class="px-3 py-2 text-slate-600 hover:text-slate-900">2</button>
+                    <button class="px-3 py-2 text-slate-600 hover:text-slate-900">3</button>
+                    <span class="px-2 text-slate-500">...</span>
+                    <button class="px-3 py-2 text-slate-600 hover:text-slate-900">10</button>
+                    <button 
+                        class="px-3 py-2 text-slate-500 hover:text-slate-700"
+                        data-event="click:nextPage"
+                        data-implementation="Should load next page of results">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: SearchResults -->
+
+        <!-- @COMPONENT: ErrorState -->
+        <div class="hidden bg-red-50 border border-red-200 rounded-xl p-6 mt-8" data-bind="error" data-implementation="Show when error occurs">
+            <div class="flex items-center space-x-3">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-exclamation-triangle text-red-500"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-medium text-red-800">Error occurred while searching files</h3>
+                    <p class="text-sm text-red-700 mt-1" data-bind="error.message">
+                        Unable to connect to AWS S3. Please check your credentials and try again.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: ErrorState -->
+
+        <!-- @COMPONENT: EmptyState -->
+        <div class="hidden text-center py-12" data-bind="emptyResults" data-implementation="Show when no results found">
+            <div class="text-slate-400 mb-4">
+                <i class="fas fa-search text-4xl"></i>
+            </div>
+            <h3 class="text-lg font-medium text-slate-900 mb-2">No files found</h3>
+            <p class="text-slate-600 mb-4">Try adjusting your search criteria or check if the bucket name is correct.</p>
+            <button 
+                class="px-4 py-2 text-primary-600 hover:text-primary-700 font-medium"
+                data-event="click:clearFilters"
+                data-implementation="Should reset all form fields">
+                Clear all filters
+            </button>
+        </div>
+        <!-- @END_COMPONENT: EmptyState -->
+    </main>
+
+    <!-- @COMPONENT: Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-white border border-slate-200 rounded-lg shadow-lg p-4 min-w-64 transform translate-y-full opacity-0 transition-all duration-300" data-implementation="Show success/error messages">
+        <div class="flex items-center space-x-3">
+            <div class="flex-shrink-0">
+                <i class="fas fa-check-circle text-green-500" data-bind="toast.type === 'success'"></i>
+                <i class="fas fa-exclamation-circle text-red-500 hidden" data-bind="toast.type === 'error'"></i>
+            </div>
+            <div>
+                <p class="text-sm font-medium text-slate-900" data-bind="toast.title">File downloaded successfully</p>
+                <p class="text-xs text-slate-600" data-bind="toast.message">project-proposal.pdf</p>
+            </div>
+            <button class="ml-auto text-slate-400 hover:text-slate-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: Toast Notification -->
+
+    <script>
+        // TODO: Implement business logic, API calls, and state management
+        (function() {
+            // Initialize search form functionality
+            const searchForm = document.querySelector('form');
+            const searchButton = searchForm.querySelector('button[type="submit"]');
+            
+            // Debounced search functionality
+            let searchTimeout;
+            function debounceSearch(callback, delay = 500) {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(callback, delay);
+            }
+            
+            // Form submission handler
+            searchForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Show loading state
+                searchButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Searching...</span>';
+                searchButton.disabled = true;
+                
+                // Simulate API call
+                setTimeout(() => {
+                    searchButton.innerHTML = '<i class="fas fa-search"></i><span>Search Files</span>';
+                    searchButton.disabled = false;
+                    showToast('Search completed', 'Found 247 files matching your criteria', 'success');
+                }, 2000);
+            });
+            
+            // Toast notification system
+            function showToast(title, message, type = 'success') {
+                const toast = document.getElementById('toast');
+                const titleElement = toast.querySelector('[data-bind="toast.title"]');
+                const messageElement = toast.querySelector('[data-bind="toast.message"]');
+                
+                titleElement.textContent = title;
+                messageElement.textContent = message;
+                
+                // Show toast
+                toast.classList.remove('translate-y-full', 'opacity-0');
+                toast.classList.add('translate-y-0', 'opacity-100');
+                
+                // Hide after 3 seconds
+                setTimeout(() => {
+                    toast.classList.add('translate-y-full', 'opacity-0');
+                    toast.classList.remove('translate-y-0', 'opacity-100');
+                }, 3000);
+            }
+            
+            // Download button handlers
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('[data-event*="downloadFile"]')) {
+                    const fileName = e.target.closest('tr').querySelector('[data-bind="file.name"]').textContent;
+                    showToast('Download started', fileName, 'success');
+                }
+            });
+            
+            // Input debouncing for real-time search
+            const searchInputs = searchForm.querySelectorAll('input, select');
+            searchInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    debounceSearch(() => {
+                        // TODO: Implement real-time search
+                        console.log('Debounced search triggered');
+                    });
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
