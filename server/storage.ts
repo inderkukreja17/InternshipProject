@@ -137,19 +137,32 @@ export class S3Storage implements IS3Storage {
   }
 
   async uploadFile(bucketName: string, filePath: string, originalName: string, prefix?: string): Promise<{ key: string; url: string }> {
-    const key = prefix ? `${prefix}/${originalName}` : originalName;
+    // Clean the key to avoid double slashes
+    const cleanPrefix = prefix?.replace(/^\/+|\/+$/g, '') || '';
+    const key = cleanPrefix ? `${cleanPrefix}/${originalName}` : originalName;
+    
+    console.log(`S3 Upload: ${originalName} -> ${bucketName}/${key}`);
     
     try {
-      const fileStream = createReadStream(filePath);
+      const fs = require('fs').promises;
+      
+      // Check if file exists and get its stats
+      const fileStats = await fs.stat(filePath);
+      console.log(`File size: ${fileStats.size} bytes`);
+      
+      const fileBuffer = await fs.readFile(filePath);
       
       const command = new PutObjectCommand({
         Bucket: bucketName,
         Key: key,
-        Body: fileStream,
+        Body: fileBuffer,
         ContentType: this.getContentType(originalName),
+        ContentLength: fileStats.size,
       });
 
-      await this.s3Client.send(command);
+      console.log("Sending to S3...");
+      const result = await this.s3Client.send(command);
+      console.log("S3 upload result:", result);
       
       // Generate a presigned URL for immediate access
       const getCommand = new GetObjectCommand({
@@ -162,6 +175,13 @@ export class S3Storage implements IS3Storage {
       return { key, url };
     } catch (error) {
       console.error("S3 upload error:", error);
+      if (error instanceof Error) {
+        console.error("Error details:", {
+          name: error.name,
+          message: error.message,
+          stack: error.stack
+        });
+      }
       throw new Error(`Failed to upload file to S3: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }

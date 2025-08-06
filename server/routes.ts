@@ -79,6 +79,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // File upload endpoint
   app.post("/api/upload", upload.single('file'), async (req, res) => {
     try {
+      console.log("Upload request received:", {
+        file: req.file ? { name: req.file.originalname, size: req.file.size } : null,
+        body: req.body
+      });
+
       if (!req.file) {
         return res.status(400).json({ message: "No file provided" });
       }
@@ -89,12 +94,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Bucket name is required" });
       }
 
+      console.log(`Starting upload: ${req.file.originalname} to ${bucketName}/${prefix || 'root'}`);
+
       const result = await s3Storage.uploadFile(
         bucketName,
         req.file.path,
         req.file.originalname,
         prefix || ''
       );
+
+      console.log("Upload successful:", result.key);
+
+      // Clean up temporary file
+      const fs = require('fs').promises;
+      try {
+        await fs.unlink(req.file.path);
+      } catch (cleanupError) {
+        console.warn("Failed to cleanup temporary file:", cleanupError);
+      }
 
       res.json({ 
         message: "File uploaded successfully",
@@ -103,6 +120,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Upload error:", error);
+      
+      // Clean up temporary file on error
+      if (req.file?.path) {
+        const fs = require('fs').promises;
+        try {
+          await fs.unlink(req.file.path);
+        } catch (cleanupError) {
+          console.warn("Failed to cleanup temporary file on error:", cleanupError);
+        }
+      }
+
       res.status(500).json({ 
         message: error instanceof Error ? error.message : "Failed to upload file" 
       });

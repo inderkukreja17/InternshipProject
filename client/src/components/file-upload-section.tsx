@@ -20,29 +20,42 @@ export default function FileUploadSection() {
     setIsUploading(true);
     
     try {
-      for (const file of files) {
+      const uploadPromises = files.map(async (file) => {
         const formData = new FormData();
         formData.append('file', file);
-        formData.append('bucketName', 'mydemobucket0819'); // Use your actual bucket name
+        formData.append('bucketName', 'mydemobucket0819');
         formData.append('prefix', uploadPath);
+
+        console.log(`Starting upload for: ${file.name}`);
 
         const response = await fetch('/api/upload', {
           method: 'POST',
           body: formData,
+          headers: {
+            // Don't set Content-Type, let browser set it with boundary
+          },
         });
 
         if (!response.ok) {
-          throw new Error(`Failed to upload ${file.name}: ${response.statusText}`);
+          const errorText = await response.text();
+          console.error(`Upload failed for ${file.name}:`, errorText);
+          throw new Error(`Failed to upload ${file.name}: ${response.status} ${response.statusText}`);
         }
 
         const result = await response.json();
-        console.log('Upload result:', result);
-      }
 
+        console.log(`Upload successful for ${file.name}:`, result);
+        return result;
+      });
+
+      const results = await Promise.all(uploadPromises);
+      
       toast({
         title: "Upload successful",
-        description: `${files.length} file(s) uploaded to S3`,
+        description: `${files.length} file(s) uploaded to S3 successfully`,
       });
+      
+      console.log('All uploads completed:', results);
       
     } catch (error) {
       console.error('Upload error:', error);
